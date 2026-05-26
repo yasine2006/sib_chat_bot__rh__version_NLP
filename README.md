@@ -192,17 +192,4 @@ JWT_EXPIRE_HOURS=8
 
 ---
 
-## 📈 Améliorations v5.0 vs v4.0
 
-| Feature | v4.0 | v5.0 |
-|---------|------|------|
-| Base de données | JSON flat file | **PostgreSQL** avec 10 tables |
-| Auth password | Texte clair | **bcrypt hash** |
-| Intentions NLP | 5 | **7** (+Profile, Darija) |
-| Corpus | 150 docs | **~280 docs** |
-| Mémoire chat | ❌ | **✅ Context window (3 tours)** |
-| Historique | ❌ | **✅ Persisté en DB** |
-| Audit log | ❌ | **✅ Automatique** |
-| CRUD complet | ❌ | **✅ Toutes tables** |
-| Docker | ❌ | **✅ docker-compose** |
-| Roles | ❌ | **✅ employee/manager/rh/admin** |
