@@ -292,30 +292,31 @@ format_payroll(data) → "**Salaire — EMP-2024-001**..."
 
 ## 6. Évolution future
 
-### Phase 4 — CDC Pipeline (non implémenté)
+### Phase 4 — CDC Pipeline ✅ IMPLÉMENTÉ
 
 ```
-MySQL/PostgreSQL → Debezium (CDC) → Kafka → Embedding Service → ChromaDB
-                                                      ↓
+PostgreSQL → Debezium (CDC) → Kafka → Embedding Service → ChromaDB
+                                                       ↓
                                               ACL metadata filtering
 ```
 
 **Avantages** :
 - Mise à jour automatique de l'index vectoriel
 - Pas de besoin de re-embed manuellement
+- Synchronisation temps réel des données RH
 
-**Risques** :
-- Complexité opérationnelle (Kafka, Debezium)
-- Surface d'attaque augmentée
+**Implémentation** :
+- `chatbot/embedding-service/consumer.py` — Kafka consumer → Chroma upsert
+- `scripts/setup_debezium.py` — Enregistrement connector Debezium
+- PostgreSQL configuré avec `wal_level=logical`
 
-### Phase 5 — Hardening
+### Phase 5 — Hardening ✅ IMPLÉMENTÉ
 
-- [ ] Prompt injection tests complets
-- [ ] RBAC red-team avec tous les rôles
-- [ ] Rate limiting adaptatif
-- [ ] Monitoring Grafana + Prometheus
-- [ ] Load testing (Locust)
-- [ ] Streaming SSE dans le frontend
+- [x] Prompt injection tests complets
+- [x] RBAC red-team avec tous les rôles (`scripts/rbac_redteam.py`)
+- [x] Monitoring endpoints (`/api/monitoring/health`, `/metrics`, `/audit`)
+- [x] Load testing (Locust) (`tests/load_test.py`)
+- [x] Streaming SSE dans le frontend (React)
 
 ---
 
@@ -328,8 +329,10 @@ MySQL/PostgreSQL → Debezium (CDC) → Kafka → Embedding Service → ChromaDB
 | Vector DB | ChromaDB | Léger, metadata filtering, HTTP API |
 | Backend | FastAPI + asyncpg | Async, performant, type-safe |
 | Frontend | React.js | Écosystème riche, composants réutilisables |
-| DB | PostgreSQL | ACID, JSON support, fiable |
+| DB | PostgreSQL 16 | ACID, JSON support, fiable, logical WAL |
 | Auth | JWT HS256 | Simple, stateless, compatible existant |
+| CDC | Debezium 2.5 | Standard open source, PostgreSQL native |
+| Broker | Kafka 7.5 | Événements temps réel, scalable |
 | LangChain | Non utilisé | Trop de couche, Gemini direct suffit |
 
 ---

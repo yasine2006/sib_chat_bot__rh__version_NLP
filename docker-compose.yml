@@ -1,12 +1,19 @@
-version: "3.9"
-
 services:
+
+  # ══════════════════════════════════════════════════════════════
+  #  CORE SERVICES — always start (docker compose up)
+  # ══════════════════════════════════════════════════════════════
 
   # ── PostgreSQL ──────────────────────────────────────────────
   postgres:
     image: postgres:16-alpine
     container_name: sib_postgres
     restart: unless-stopped
+    command: >
+      postgres
+      -c wal_level=logical
+      -c max_replication_slots=4
+      -c max_wal_senders=4
     environment:
       POSTGRES_DB:       sib_rh
       POSTGRES_USER:     sib_user
@@ -115,7 +122,94 @@ services:
       - redis_data:/data
     command: redis-server --appendonly yes
 
+  # ══════════════════════════════════════════════════════════════
+  #  CDC SERVICES — start only with profile
+  #  Usage: docker compose --profile cdc up -d
+  # ══════════════════════════════════════════════════════════════
+
+  # ── Zookeeper (for Kafka) ────────────────────────────────────
+  zookeeper:
+    profiles: ["cdc"]
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: sib_zookeeper
+    restart: unless-stopped
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    volumes:
+      - zookeeper_data:/var/lib/zookeeper/data
+      - zookeeper_log:/var/lib/zookeeper/log
+
+  # ── Kafka ────────────────────────────────────────────────────
+  kafka:
+    profiles: ["cdc"]
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: sib_kafka
+    restart: unless-stopped
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    ports:
+      - "29092:29092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+
+  # ── Debezium (CDC Connector) ─────────────────────────────────
+  kafka-connect:
+    profiles: ["cdc"]
+    image: debezium/connect:2.5
+    container_name: sib_debezium
+    restart: unless-stopped
+    depends_on:
+      - kafka
+      - postgres
+    environment:
+      GROUP_ID: 1
+      CONFIG_STORAGE_TOPIC: _connect_configs
+      OFFSET_STORAGE_TOPIC: _connect_offsets
+      STATUS_STORAGE_TOPIC: _connect_statuses
+      BOOTSTRAP_SERVERS: kafka:9092
+      REST_PORT: 8083
+    ports:
+      - "8083:8083"
+    volumes:
+      - kafka_connect_data:/connect-plugins
+
+  # ── Embedding Service (Kafka → Chroma) ────────────────────────
+  embedding-service:
+    profiles: ["cdc"]
+    build:
+      context: ./chatbot/embedding-service
+      dockerfile: Dockerfile
+    container_name: sib_embedding
+    restart: unless-stopped
+    depends_on:
+      - kafka
+      - chroma
+      - postgres
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      CHROMA_URL: http://chroma:8000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: sib_rh
+      DB_USER: sib_user
+      DB_PASSWORD: sib_password
+
 volumes:
   pg_data:
   chroma_data:
   redis_data:
+  zookeeper_data:
+  zookeeper_log:
+  kafka_data:
+  kafka_connect_data:

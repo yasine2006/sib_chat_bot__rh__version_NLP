@@ -1,7 +1,7 @@
 """
-main.py — FastAPI Backend SIB Chatbot RH v7.0
+main.py — FastAPI Backend SIB Chatbot RH v9.0
 Base de données : PostgreSQL (asyncpg)
-NLP             : Rasa NLU + Gemini (small talk) + Chroma RAG (knowledge)
+NLP             : Rasa NLU + Gemini + LangChain + Chroma RAG (knowledge)
 Auth            : JWT + bcrypt
 """
 
@@ -28,6 +28,7 @@ from core.security  import (
 )
 from nlp.pipeline          import pipeline, reset_session
 from nlp.response_generator import generate_response
+from nlp.langchain_pipeline import langchain_chat, clear_session as lc_clear_session
 from security_context import SecurityContext
 
 RASA_URL   = os.getenv("RASA_URL", "http://rasa:5005")
@@ -80,8 +81,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="SIB Chatbot RH",
-    version="5.0",
-    description="Chatbot RH intelligent — NLP from scratch + PostgreSQL",
+    version="8.0",
+    description="Chatbot RH intelligent — NLP + Rasa + Gemini + Chroma RAG + CDC",
     lifespan=lifespan,
 )
 
@@ -971,11 +972,16 @@ async def chat_v2(body: ChatRequestV2, user=Depends(get_current_user), conn=Depe
         text = await call_gemini(body.message)
         source = "gemini"
 
-    # ── Route 4: Fallback → Rasa chat ──────────────────────────
+    # ── Route 4: Fallback → LangChain (intelligent agent) ──────
     else:
-        rasa_chat = await call_rasa_chat(body.message, session_id)
-        text = rasa_chat[0].get("text", "Ma fhemtekch.") if rasa_chat else "Ma fhemtekch."
-        source = "rasa-fallback"
+        lc_response = await langchain_chat(body.message, session_id)
+        if lc_response:
+            text = lc_response
+            source = "langchain"
+        else:
+            rasa_chat = await call_rasa_chat(body.message, session_id)
+            text = rasa_chat[0].get("text", "Ma fhemtekch.") if rasa_chat else "Ma fhemtekch."
+            source = "rasa-fallback"
 
     # ── Audit log ──────────────────────────────────────────────
     await log_chat_audit(conn, matricule, sc.role, sc.scope, body.message,
@@ -1048,9 +1054,14 @@ async def chat_v2_stream(body: ChatRequestV2, user=Depends(get_current_user),
         text = await call_gemini(body.message)
         source = "gemini"
     else:
-        rasa_chat = await call_rasa_chat(body.message, session_id)
-        text = rasa_chat[0].get("text", "Ma fhemtekch.") if rasa_chat else "Ma fhemtekch."
-        source = "rasa-fallback"
+        lc_response = await langchain_chat(body.message, session_id)
+        if lc_response:
+            text = lc_response
+            source = "langchain"
+        else:
+            rasa_chat = await call_rasa_chat(body.message, session_id)
+            text = rasa_chat[0].get("text", "Ma fhemtekch.") if rasa_chat else "Ma fhemtekch."
+            source = "rasa-fallback"
 
     await log_chat_audit(conn, matricule, sc.role, sc.scope, body.message,
                          intent, confidence, source, text, detected_lang, session_id)
@@ -1077,10 +1088,11 @@ async def chat_v2_stream(body: ChatRequestV2, user=Depends(get_current_user),
 async def root():
     return {
         "status":  "ok",
-        "version": "7.0",
-        "model":   "Rasa NLU + Gemini + Chroma RAG",
+        "version": "9.0",
+        "model":   "Rasa NLU + Gemini + LangChain + Chroma RAG",
         "db":      "PostgreSQL",
         "chat_v2": "/api/chat/v2",
+        "monitoring": "/api/monitoring/health",
     }
 
 
@@ -1088,3 +1100,111 @@ async def root():
 async def health(conn=Depends(get_db)):
     await conn.fetchval("SELECT 1")
     return {"status": "healthy", "db": "connected"}
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  MONITORING — System health, metrics, audit stats
+# ══════════════════════════════════════════════════════════════════════════════
+
+@app.get("/api/monitoring/health")
+async def monitoring_health(conn=Depends(get_db)):
+    checks = {"backend": "ok", "postgres": "unknown", "rasa": "unknown",
+              "chroma": "unknown", "redis": "unknown"}
+
+    try:
+        await conn.fetchval("SELECT 1")
+        checks["postgres"] = "ok"
+    except Exception:
+        checks["postgres"] = "down"
+
+    try:
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(f"{RASA_URL}/status", timeout=5.0)
+            checks["rasa"] = "ok" if resp.status_code == 200 else "degraded"
+    except Exception:
+        checks["rasa"] = "down"
+
+    try:
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(f"{CHROMA_URL}/api/v1/collections", timeout=5.0)
+            checks["chroma"] = "ok" if resp.status_code == 200 else "degraded"
+    except Exception:
+        checks["chroma"] = "down"
+
+    import redis as redis_lib
+    try:
+        r = redis_lib.Redis(host="redis", port=6379, socket_timeout=3)
+        r.ping()
+        checks["redis"] = "ok"
+    except Exception:
+        checks["redis"] = "down"
+
+    all_ok = all(v == "ok" for v in checks.values())
+    return {"status": "healthy" if all_ok else "degraded", "checks": checks}
+
+
+@app.get("/api/monitoring/metrics")
+async def monitoring_metrics(conn=Depends(get_db)):
+    total_users = await conn.fetchval("SELECT COUNT(*) FROM employees WHERE is_active = TRUE")
+    total_chats = await conn.fetchval("SELECT COUNT(*) FROM chat_history")
+    total_audit = await conn.fetchval("SELECT COUNT(*) FROM rh_chat_audit")
+
+    top_intents = await conn.fetch("""
+        SELECT intent, COUNT(*) as cnt
+        FROM chat_history
+        GROUP BY intent ORDER BY cnt DESC LIMIT 10
+    """)
+
+    top_sources = await conn.fetch("""
+        SELECT method, COUNT(*) as cnt
+        FROM chat_history
+        GROUP BY method ORDER BY cnt DESC LIMIT 10
+    """)
+
+    avg_confidence = await conn.fetchval("""
+        SELECT ROUND(AVG(confidence)::numeric, 4) FROM chat_history
+    """)
+
+    return {
+        "total_users": total_users,
+        "total_chats": total_chats,
+        "total_audit_entries": total_audit,
+        "avg_confidence": float(avg_confidence) if avg_confidence else 0,
+        "top_intents": [{"intent": r["intent"], "count": r["cnt"]} for r in top_intents],
+        "top_sources": [{"source": r["method"], "count": r["cnt"]} for r in top_sources],
+    }
+
+
+@app.get("/api/monitoring/audit")
+async def monitoring_audit(conn=Depends(get_db),
+                          limit: int = Query(default=50, le=200),
+                          role: Optional[str] = Query(default=None)):
+    query = "SELECT * FROM rh_chat_audit"
+    params = []
+    if role:
+        query += " WHERE role = $1"
+        params.append(role)
+    query += f" ORDER BY created_at DESC LIMIT ${len(params)+1}"
+    params.append(limit)
+
+    rows = await conn.fetch(query, *params)
+    return [
+        {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in dict(r).items()}
+        for r in rows
+    ]
+
+
+@app.get("/api/monitoring/rbac-test")
+async def monitoring_rbac_test(user=Depends(get_current_user)):
+    sc = build_security_context(user)
+    return {
+        "matricule": sc.matricule,
+        "role": sc.role,
+        "scope": sc.scope,
+        "can_view_self": True,
+        "can_view_team": sc.role in ("manager", "rh", "admin"),
+        "can_view_all": sc.role in ("rh", "admin"),
+        "can_edit_employees": sc.role in ("rh", "admin"),
+        "can_edit_salary": sc.role in ("rh", "admin"),
+        "can_audit": sc.role in ("rh", "admin"),
+    }

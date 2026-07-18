@@ -82,7 +82,10 @@ Le chatbot RH SIB est une assistant conversationnel qui permet aux employés de 
 | **LLM** | Gemini 2.0 Flash | API externe |
 | **Vectoriel** | ChromaDB | 8001 |
 | **Cache** | Redis | 6379 |
-| **Base de données** | PostgreSQL 15 | 5432 |
+| **Base de données** | PostgreSQL 16 | 5432 |
+| **CDC** | Debezium 2.5 | 8083 |
+| **Message Broker** | Kafka 7.5 | 29092 |
+| **Embedding** | Python Kafka Consumer | interne |
 
 ### Flux d'une requête
 
@@ -107,29 +110,43 @@ Utilisateur → React Frontend (JWT) → FastAPI Backend
 ### Diagramme de déploiement
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│                    Docker Network (sib_net)               │
-│                                                          │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐│
-│  │ frontend │  │ backend  │  │   rasa   │  │  chroma  ││
-│  │ (React)  │  │ (FastAPI)│  │  (NLU)   │  │ (Vector) ││
-│  │  :3000   │  │  :8000   │  │  :5005   │  │  :8001   ││
-│  └──────────┘  └──────────┘  └──────────┘  └──────────┘│
-│       │             │             │             │        │
-│       │        ┌────┴────┐   ┌────┴────┐       │        │
-│       │        │ postgres│   │  rasa-  │       │        │
-│       │        │  :5432  │   │ actions │       │        │
-│       │        │         │   │  :5055  │       │        │
-│       │        └─────────┘   └─────────┘       │        │
-│       │                                        │        │
-│       └───────────────┐  ┌────────────────────┘        │
-│                       │  │                              │
-│                  ┌────┴──┴────┐                         │
-│                  │   redis    │                         │
-│                  │   :6379    │                         │
-│                  └────────────┘                         │
-└──────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────┐
+│                    Docker Network (sib_net)                        │
+│                                                                    │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐         │
+│  │ frontend │  │ backend  │  │   rasa   │  │  chroma  │         │
+│  │ (React)  │  │ (FastAPI)│  │  (NLU)   │  │ (Vector) │         │
+│  │  :3000   │  │  :8000   │  │  :5005   │  │  :8001   │         │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────┘         │
+│       │             │             │             │                  │
+│       │        ┌────┴────┐   ┌────┴────┐       │                  │
+│       │        │ postgres│   │  rasa-  │       │                  │
+│       │        │  :5432  │   │ actions │       │                  │
+│       │        │(logical │   │  :5055  │       │                  │
+│       │        │   WAL)  │   └─────────┘       │                  │
+│       │        └─────────┘                     │                  │
+│       │                                        │                  │
+│       │        ┌─────────┐                     │                  │
+│       │        │  redis  │                     │                  │
+│       │        │  :6379  │                     │                  │
+│       │        └─────────┘                     │                  │
+│       │                                        │                  │
+│  ─────┼───────────── CDC (optionnel) ──────────┼────────────────  │
+│       │                                        │                  │
+│       │   ┌────────────┐  ┌───────┐  ┌──────┐│                  │
+│       │   │debezium    │  │ kafka │  │embed.││                  │
+│       │   │  :8083     │  │:29092 │  │ svc  ││                  │
+│       │   └────────────┘  └───────┘  └──────┘│                  │
+│       │        └──────────┬──────────────────┘                  │
+│       │                   │                                      │
+│       │              ┌────┴────┐                                 │
+│       │              │zookeeper│                                 │
+│       │              │  :2181  │                                 │
+│       │              └─────────┘                                 │
+└────────────────────────────────────────────────────────────────────┘
 ```
+
+> **Note**: Les services CDC (Kafka, Zookeeper, Debezium, Embedding) sont optionnels. Lancez-les avec `docker compose --profile cdc up -d`
 
 ---
 
@@ -151,22 +168,29 @@ cd sib_chat_bot__rh__version_NLP
 echo "GEMINI_KEY=votre_cle_api" > .env
 echo "JWT_SECRET=votre_secret" >> .env
 
-# Démarrer tous les services
+# Option 1: Démarrer sans CDC (7 services, rapide)
 docker compose up -d --build
+
+# Option 2: Démarrer avec CDC (11 services, complet)
+docker compose --profile cdc up -d --build
 
 # Vérifier que tout est healthy
 docker compose ps
 ```
 
+> **CDC** (Change Data Capture) est optionnel. Il synchronise automatiquement les données PostgreSQL vers ChromaDB via Kafka + Debezium. Sans CDC, le chatbot fonctionne parfaitement — il suffit de mettre à jour ChromaDB manuellement si les politiques changent.
+
 ### URLs d'accès
 
-| Service | URL |
-|---------|-----|
-| Frontend | http://localhost:3000 |
-| Backend API | http://localhost:8000 |
-| Rasa | http://localhost:5005 |
-| Chroma | http://localhost:8001 |
-| Health Check | http://localhost:8000/api/health |
+| Service | URL | Notes |
+|---------|-----|-------|
+| Frontend | http://localhost:3000 | React chat UI |
+| Backend API | http://localhost:8000 | FastAPI |
+| Rasa | http://localhost:5005 | NLU engine |
+| Chroma | http://localhost:8001 | Vector DB |
+| Health Check | http://localhost:8000/api/health | Basic |
+| Monitoring | http://localhost:8000/api/monitoring/health | Full system |
+| Kafka Connect | http://localhost:8083 | CDC only (`--profile cdc`) |
 
 ### Comptes de démonstration
 
@@ -285,6 +309,42 @@ GET /api/chat/v2/health
 Response: { "rasa": "ok", "version": "8.0" }
 ```
 
+### Monitoring
+
+```http
+GET /api/monitoring/health
+Response: {
+  "status": "healthy",
+  "checks": {
+    "backend": "ok",
+    "postgres": "ok",
+    "rasa": "ok",
+    "chroma": "ok",
+    "redis": "ok"
+  }
+}
+
+GET /api/monitoring/metrics
+Response: {
+  "total_users": 5,
+  "total_chats": 1234,
+  "avg_confidence": 0.87,
+  "top_intents": [...],
+  "top_sources": [...]
+}
+
+GET /api/monitoring/audit?limit=50&role=employee
+Response: [{ "matricule": "...", "question": "...", "intent": "..." }]
+
+GET /api/monitoring/rbac-test
+Response: {
+  "can_view_self": true,
+  "can_view_team": false,
+  "can_view_all": false,
+  "can_edit_employees": false
+}
+```
+
 ---
 
 ## Sécurité
@@ -380,21 +440,31 @@ sib_chat_bot__rh__version_NLP/
 │       └── response_generator.py  # Génération réponses
 ├── frontend/
 │   └── src/
-│       └── App.js                 # React chat UI
+│       └── App.js                 # React chat UI (SSE streaming)
 ├── chatbot/
-│   └── rasa/
-│       ├── data/
-│       │   ├── nlu.yml            # Training NLU (200+ exemples)
-│       │   ├── stories.yml        # Stories
-│       │   └── rules.yml          # Règles
-│       ├── actions/
-│       │   └── actions.py         # Rasa custom actions
-│       ├── config.yml             # Pipeline NLU
-│       ├── domain.yml             # Domain Rasa
-│       └── endpoints.yml          # Action server config
+│   ├── rasa/
+│   │   ├── data/
+│   │   │   ├── nlu.yml            # Training NLU (200+ exemples)
+│   │   │   ├── stories.yml        # Stories
+│   │   │   └── rules.yml          # Règles
+│   │   ├── actions/
+│   │   │   └── actions.py         # Rasa custom actions
+│   │   ├── config.yml             # Pipeline NLU
+│   │   ├── domain.yml             # Domain Rasa
+│   │   └── endpoints.yml          # Action server config
+│   └── embedding-service/
+│       ├── consumer.py            # Kafka consumer → Chroma upsert
+│       ├── Dockerfile
+│       └── requirements.txt
+├── scripts/
+│   ├── setup_debezium.py          # CDC connector registration
+│   └── rbac_redteam.py            # RBAC security tests
+├── tests/
+│   ├── load_test.py               # Locust load testing
+│   └── requirements.txt
 ├── migrations/
 │   └── 002_seed.sql               # Données démo
-├── docker-compose.yml             # 7 services Docker
+├── docker-compose.yml             # 10 services Docker
 ├── .env                           # Variables d'environnement
 ├── .gitignore                     # Git ignore rules
 ├── README.md                      # Ce fichier
@@ -425,8 +495,26 @@ sib_chat_bot__rh__version_NLP/
 | Phase 1 | ✅ | RAG + Chat gateway |
 | Phase 2 | ✅ | Rasa + live DB |
 | Phase 3 | ✅ | Multilingual |
-| Phase 4 | ❌ | CDC pipeline (Debezium + Kafka) |
-| Phase 5 | ❌ | Hardening + load testing |
+| Phase 4 | ✅ | CDC pipeline (Debezium + Kafka + Embedding) — optionnel via `--profile cdc` |
+| Phase 5 | ✅ | Hardening + monitoring + load testing + RBAC red-team |
+
+### Load Testing (Locust)
+
+```bash
+# Installer Locust
+pip install -r tests/requirements.txt
+
+# Lancer les tests
+locust -f tests/load_test.py --host=http://localhost:8000
+
+# Ouvrir le dashboard: http://localhost:8089
+```
+
+### RBAC Red-Team
+
+```bash
+python scripts/rbac_redteam.py
+```
 
 ---
 

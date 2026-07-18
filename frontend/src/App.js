@@ -330,8 +330,12 @@ export default function App() {
     setInput("");
     setMessages(prev => [...prev, { role:"user", text:q, id:Date.now() }]);
     setLoading(true);
+
+    const botId = Date.now();
+    setMessages(prev => [...prev, { role:"bot", text:"", intent:"GENERAL", id:botId }]);
+
     try {
-      const res = await fetch(`${API}/chat/v2`, {
+      const res = await fetch(`${API}/chat/v2/stream`, {
         method: "POST",
         headers: {
           "Content-Type":"application/json",
@@ -339,25 +343,58 @@ export default function App() {
         },
         body: JSON.stringify({ message:q }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail);
-      const intentMap = { leave_balance:"LEAVE", leave_request:"LEAVE", payroll:"SALARY",
-                          assignment:"ASSIGNMENT", contract:"CONTRACT", logistics:"LOGISTICS",
-                          profile:"PROFILE", greet:"GENERAL", small_talk:"GENERAL",
-                          policy_question:"GENERAL", procedure:"GENERAL", faq:"GENERAL" };
-      setMessages(prev => [...prev, {
-        role:       "bot",
-        text:       data.text,
-        intent:     intentMap[data.intent] || "GENERAL",
-        hrData:     data.hrData,
-        confidence: data.confidence,
-        method:     data.source,
-        id:         Date.now(),
-      }]);
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.detail || `HTTP ${res.status}`);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let fullText = "";
+      let intent = "GENERAL";
+      let hrData = null;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        const lines = buffer.split("\n");
+        buffer = lines.pop();
+
+        for (const line of lines) {
+          if (line.startsWith("event: ")) {
+            var eventType = line.slice(7).trim();
+          } else if (line.startsWith("data: ")) {
+            const payload = JSON.parse(line.slice(6));
+            if (eventType === "intent") {
+              const intentMap = { leave_balance:"LEAVE", leave_request:"LEAVE", payroll:"SALARY",
+                                  assignment:"ASSIGNMENT", contract:"CONTRACT", logistics:"LOGISTICS",
+                                  profile:"PROFILE", greet:"GENERAL", small_talk:"GENERAL",
+                                  policy_question:"GENERAL", procedure:"GENERAL", faq:"GENERAL" };
+              intent = intentMap[payload.intent] || "GENERAL";
+            } else if (eventType === "hrdata") {
+              hrData = payload;
+            } else if (eventType === "chunk") {
+              fullText += payload.text;
+              setMessages(prev => prev.map(m =>
+                m.id === botId ? { ...m, text: fullText } : m
+              ));
+            } else if (eventType === "done") {
+              fullText = payload.text || fullText;
+              setMessages(prev => prev.map(m =>
+                m.id === botId ? { ...m, text: fullText, intent, hrData } : m
+              ));
+            }
+          }
+        }
+      }
     } catch (e) {
-      setMessages(prev => [...prev, {
-        role:"bot", text:`⚠️ ${e.message || t.err_net}`, id:Date.now()
-      }]);
+      setMessages(prev => prev.map(m =>
+        m.id === botId ? { ...m, text: `⚠️ ${e.message || t.err_net}` } : m
+      ));
     }
     setLoading(false);
   }, [input, loading, token, lang, sessionId, t.err_net]);
