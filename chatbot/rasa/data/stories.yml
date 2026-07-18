@@ -1,0 +1,84 @@
+# ══════════════════════════════════════════════════════════════
+#  Rasa Stories — SIB Chatbot RH
+#  Conversation flows
+# ══════════════════════════════════════════════════════════════
+
+version: "3.1"
+
+stories:
+
+# ── Greeting flow ────────────────────────────────────────────
+- story: greeting
+  steps:
+  - intent: greet
+  - action: utter_greet
+  - intent: leave_balance
+  - action: action_leave_balance
+
+# ── Leave balance flow ───────────────────────────────────────
+- story: check leave balance
+  steps:
+  - intent: leave_balance
+  - action: action_leave_balance
+
+# ── Leave request flow ───────────────────────────────────────
+- story: request leave
+  steps:
+  - intent: leave_request
+  - action: action_leave_request
+
+# ── Payroll flow ─────────────────────────────────────────────
+- story: check payroll
+  steps:
+  - intent: payroll
+  - action: action_payroll
+
+# ── Contract flow ────────────────────────────────────────────
+- story: check contract
+  steps:
+  - intent: contract
+  - action: action_contract
+
+# ── Logistics flow ───────────────────────────────────────────
+- story: check logistics
+  steps:
+  - intent: logistics
+  - action: action_logistics
+
+# ── Assignment flow ──────────────────────────────────────────
+- story: check assignment
+  steps:
+  - intent: assignment
+  - action: action_assignment
+
+# ── Profile flow ─────────────────────────────────────────────
+- story: check profile
+  steps:
+  - intent: profile
+  - action: action_profile
+
+# ── Policy question flow ─────────────────────────────────────
+- story: ask policy
+  steps:
+  - intent: policy_question
+  - action: action_policy_question
+
+# ── Procedure flow ───────────────────────────────────────────
+- story: ask procedure
+  steps:
+  - intent: procedure
+  - action: action_procedure
+
+# ── FAQ flow ─────────────────────────────────────────────────
+- story: ask faq
+  steps:
+  - intent: faq
+  - action: action_faq
+
+# ── Small talk flow ──────────────────────────────────────────
+- story: small talk
+  steps:
+  - intent: small_talk
+  - action: utter_greet
+  - intent: help
+  - action: utter_help

@@ -1,0 +1,53 @@
+# ── Python ──────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+dist/
+build/
+.eggs/
+*.so
+.venv/
+venv/
+env/
+
+# ── Node.js ────────────────────────────────────────────────────
+node_modules/
+frontend/build/
+.npm/
+yarn.lock
+
+# ── Docker ─────────────────────────────────────────────────────
+docker-compose.override.yml
+
+# ── Environment / Secrets ──────────────────────────────────────
+.env
+.env.local
+.env.production
+*.env
+
+# ── IDE ────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── OS ─────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Logs ───────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Rasa ───────────────────────────────────────────────────────
+chatbot/rasa/models/*.tar.gz
+chatbot/rasa/.rasa/
+chatbot/rasa/*.log
+
+# ── Temp files ─────────────────────────────────────────────────
+*.tmp
+*.bak
+*.sql.gz

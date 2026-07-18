@@ -1,0 +1,417 @@
+# ══════════════════════════════════════════════════════════════
+#  Rasa NLU Training Data — SIB Chatbot RH
+#  7 intents × ~20 exemples = ~140 documents
+#  Languages: FR + AR + Darija
+# ══════════════════════════════════════════════════════════════
+
+version: "3.1"
+
+nlu:
+
+# ── GREET ────────────────────────────────────────────────────
+- intent: greet
+  examples: |
+    - salam
+    - salam 3likoum
+    - salam bzef
+    - bonjour
+    - ahlan
+    - salut
+    - marhba
+    - marhba bikoum
+    - مرحبا
+    - مرحبا بك
+    - صباح الخير
+    - labas
+    - labas 3lik
+    - chkoun nta
+    - ki dayr
+    - kifach dayr
+    - ki dayra
+    - comment tu vas
+    - how are you
+    - salam ca va
+    - bonjour comment allez vous
+    - hayakum
+    - ahlan wa sahlan
+    - ki dayrek
+    -labas 3lik 3afak
+    - hi
+    - hey
+    - hello
+    - hi there
+    - hey there
+    - yo
+    - slt
+    - slt slt
+    - salam salam
+    - labas
+    - labas labas
+    - ki rask
+    - ki rask labas
+
+# ── GOODBYE ──────────────────────────────────────────────────
+- intent: goodbye
+  examples: |
+    - bslama
+    - au revoir
+    - ma3a salama
+    - بسلامة
+    -وداعا
+    -再见
+    - see you
+    - à bientôt
+
+# ── THANKS ───────────────────────────────────────────────────
+- intent: thanks
+  examples: |
+    - choukran
+    - merci
+    - baraka allah
+    - شكرا
+    - جزاك الله خيرا
+    - thanks
+    - thank you
+
+# ── HELP ─────────────────────────────────────────────────────
+- intent: help
+  examples: |
+    - aide
+    - help
+    - 3awni
+    - 3afak
+    - بمساعدة
+    - ماذا تستطيع أن تفعل
+    - chno tqder dir
+    - what can you do
+    - how do you work
+
+# ── LEAVE BALANCE ────────────────────────────────────────────
+- intent: leave_balance
+  examples: |
+    - chhal mn yom a3ndi mn l3otla
+    - wach bqaw liya iyam d l3otla
+    - bghit n3ref rssid dial 3otlti
+    - chhal 3andi men jour de congé
+    - quel est mon solde de congés
+    - combien de jours de congé me restent-il
+    - mes jours de repos disponibles
+    - solde de mes congés annuels
+    - كم يوم إجازة تبقى لي
+    - ما هو رصيد إجازاتي
+    - كم يوم أخذت من الإجازة
+    - количество дней отпуска
+    - jour de congé pris cette année
+    - mon capital congés
+    - congés acquis non pris
+    - solde congé
+    - combien de congés il me reste
+    - rssid dyal 3otla
+    - wach 3andi ba9i conges
+    - leave balance
+    - remaining leave days
+    - congés restants
+    - solde de congés
+    - chhal mn yom 3andi
+
+# ── LEAVE REQUEST ────────────────────────────────────────────
+- intent: leave_request
+  examples: |
+    - bghit ndir demande de congé
+    - je veux demander un congé
+    - 3ayt n-dir leave request
+    - بطلب إجازة
+    - كيفاش ندير طلب عطلة
+    - comment faire une demande de congé
+    - nghir nbghit nakhod vacation
+    - je souhaite poser un congé
+    - bghit nakhod conge
+    - demande de congé maladie
+    - congé payé
+    - congé sans solde
+    - conge maladie
+    - conge maternité
+    - conge paternité
+    - conge de deuil
+    - leave request
+    - apply for leave
+    - vacation request
+    - bghit vacation
+    - nakhod conge
+    - poser un congé
+    - demande congé annuel
+
+# ── PAYROLL ──────────────────────────────────────────────────
+- intent: payroll
+  examples: |
+    - chhal hwa ratibi
+    - imta ghadi yji lfilaous
+    - wach zad ratibi
+    - chhal kayjib had chhour
+    - quel est mon salaire de base
+    - quand est versé mon salaire
+    - mes primes ce mois-ci
+    - date de virement de ma paie
+    - combien je gagne par mois
+    - متى يُصرف راتبي هذا الشهر
+    - ما هو راتبي الأساسي
+    - مبلغ العلاوات
+    - mon salaire net
+    - bulletin de paie
+    - wachom salary dyali
+    - 3andiyach l-ma9adia
+    - sira dyali chhal
+    - ratibi chhal fshah
+    - wach zad f-ratibi had l3am
+    - mon salaire de ce mois
+    - combien est mon salaire ce mois
+    - primes et indemnités
+    - bullettin de paie du mois
+    -何时发工资
+    - 工资多少
+    - مكافأة الأداء
+    - allowances
+    - wages
+    - monthly salary
+    - paycheck
+    - paie
+    - chhal f shihr
+    - ratri chhal
+    - salary
+    - salaire
+    - ma9adia
+    - ma9adiat
+    - primes
+    - indemnités
+    - salaire net
+    - brut
+    - net à payer
+    - cotisations
+    - charges
+    - impots
+    - IR
+    -CNSS
+    -CIMR
+    - retraite
+    - mutuelle
+    - avantages
+    - avantages sociaux
+    - salaire de base
+    - prime d'ancienneté
+    - prime de rendement
+    - 13ème mois
+    - indemnité de transport
+    - indemnité de repas
+
+# ── CONTRACT ─────────────────────────────────────────────────
+- intent: contract
+  examples: |
+    - imta kaysel 3qdi
+    - 3aqdi CDI wla CDD
+    - kifash hwa 3qdi
+    - mata bdat khdmti
+    - quand expire mon contrat
+    - mon type de contrat
+    - CDI ou CDD
+    - date de fin de mon contrat
+    - mon contrat de travail actuel
+    - ما هو نوع تعاقدي
+    - متى ينتهي عقدي
+    - تاريخ التوظيف
+    - 3aqdi imta kaysel
+    - wach 3ndi CDI
+    - wachom 3aqdi
+    - date début contrat
+    - date fin contrat
+    - type contrat
+    - durée contrat
+    - contrat actuel
+    - my contract
+    - contract details
+
+# ── LOGISTICS ────────────────────────────────────────────────
+- intent: logistics
+  examples: |
+    - wach 3ndi tomobil d lkhidma
+    - ma hiya tiyara dyali
+    - permis dyali imta kaysel
+    - visite technique fin hiya
+    - carte carburant 3ndi
+    - quel véhicule m'est attribué
+    - ma voiture de service
+    - immatriculation de mon véhicule
+    - quand expire mon permis de conduire
+    - ما هي السيارة المخصصة لي
+    - موعد انتهاء رخصة القيادة
+    - voiture de service
+    - véhicule
+    - immatriculation
+    - permis conduire
+    - visite technique
+    - carte essence
+    - carburant
+    - tomobil
+    - tiyara
+    - voiture
+
+# ── ASSIGNMENT ───────────────────────────────────────────────
+- intent: assignment
+  examples: |
+    - fin ana mwajjah daba
+    - fin khdma dyali daba
+    - fin ghadi nkhdm had chhour
+    - lmission dyali fin hiya
+    - où suis-je affecté actuellement
+    - quel est mon site actuel
+    - ma mission en cours
+    - quel chantier je travaille
+    - mon affectation actuelle
+    - ما هي مهمتي الحالية
+    - في أي موقع أعمل الآن
+    - fin ana khdem
+    - site dyali
+    - affectation
+    - mission
+    - chantier
+    - projet actuel
+    - localisation
+    - bureau
+    - wilaya
+    - commune
+    - address dyal lkhedma
+
+# ── PROFILE ──────────────────────────────────────────────────
+- intent: profile
+  examples: |
+    - bghit n3ref ma3loumat dyali
+    - chkoun ana fl nidham
+    - poste dyali
+    - ma3loumat dial profil dyali
+    - mon profil
+    - mes informations personnelles
+    - mon poste actuel
+    - mon département
+    - معلوماتي الشخصية
+    - بياناتي في النظام
+    - wachom info dyali
+    - chkoun ana f l company
+    - ma3loumat dyali f system
+    - poste w département dyali
+    - mon matricule
+    - matricule dyali
+    - wachom matricule dyali
+    - cin dyali
+    - numéro de matricule
+    - employee ID
+    - mes données personnelles
+    - modifier mon profil
+    - info pesso
+    - chkon ana
+    - chkon ana hna
+    - chno smyty
+    - chno smiti
+    - chno esm dyali
+    - chno esmi
+    - chno dwer dyali f chrika
+    - chno khdem dyali
+    - chno poste 3andi
+    - chno khdam bih
+    - chno khdem bih
+    - which department am i in
+    - what is my role
+    - who am i
+    - what is my name
+    - my name
+    - chkon nta
+    - chkoun nta
+    - chno 3ndi men poste
+    - 3lach ankhdm
+
+# ── POLICY QUESTION ──────────────────────────────────────────
+- intent: policy_question
+  examples: |
+    - wach huwa l-congé de maternité
+    - chno policy dyal congé
+    - wach hiya l-3ouqoubat l-mou9awana
+    - quelle est la politique de congé
+    - combien de jours de congé de maternité
+    - politique d'absence
+    - règlement intérieur
+    - ما هي سياسة الإجازة
+    - كم يوم إجازة الأمومة
+    - règlement
+    - politique entreprise
+    - rules
+    - normes
+    - réglementation
+    - lois
+    - code du travail
+    - law
+    - regulation
+    - policy
+    - règles
+
+# ── PROCEDURE ────────────────────────────────────────────────
+- intent: procedure
+  examples: |
+    - kifach n-dir demande de congé
+    - comment faire une demande de congé
+    - procédure de demande
+    -步骤
+    - كيفاش ندير طلب عطلة
+    - what is the process for leave request
+    - kifach n-dir
+    - procedure
+    - comment faire
+    - processus
+    - étape
+    - kifash ndir
+    - process
+    - how to
+    -步骤流程
+    - طريقة
+    - comment
+
+# ── FAQ ──────────────────────────────────────────────────────
+- intent: faq
+  examples: |
+    - wach huwa l-prime de rendement
+    - chno hiya l-prime
+    - quelle est la prime de rendement
+    - what is the performance bonus
+    - les avantages sociaux
+    - ما هي مكافأة الأداء
+    - chno hiya l-prime d'ancienneté
+    -什么是绩效奖金
+    - prime
+    - bonus
+    - avantages
+    - avantages sociaux
+    - intéressement
+    - participation
+    - chno hiya l participation
+    - chno hiya l intéressement
+
+# ── SMALL TALK ───────────────────────────────────────────────
+- intent: small_talk
+  examples: |
+    - ki dayr nta
+    - comment tu t'appelles
+    - chkoun smiytek
+    - chno smiytek
+    - what is your name
+    - how old are you
+    - inta chi robot
+    - nta 7ay wla mayt
+    - are you a human
+    - chno kmaltek
+    - wach nta virtual
+    - nta chi AI
+    - bot wla human
+    - smiytek chno
+    - name
+    - ismik
+    - what do you do
+    - chno katdir
+    - what are you
+    - chno nta

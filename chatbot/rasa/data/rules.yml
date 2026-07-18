@@ -1,0 +1,98 @@
+# ══════════════════════════════════════════════════════════════
+#  Rasa Rules — SIB Chatbot RH
+#  Immediate actions (no stories needed)
+# ══════════════════════════════════════════════════════════════
+
+version: "3.1"
+
+rules:
+
+# ── Greeting ─────────────────────────────────────────────────
+- rule: Greet
+  steps:
+  - intent: greet
+  - action: utter_greet
+
+# ── Goodbye ──────────────────────────────────────────────────
+- rule: Goodbye
+  steps:
+  - intent: goodbye
+  - action: utter_goodbye
+
+# ── Thanks ───────────────────────────────────────────────────
+- rule: Thanks
+  steps:
+  - intent: thanks
+  - action: utter_thanks
+
+# ── Help ─────────────────────────────────────────────────────
+- rule: Help
+  steps:
+  - intent: help
+  - action: utter_help
+
+# ── Leave Balance ────────────────────────────────────────────
+- rule: Leave Balance
+  steps:
+  - intent: leave_balance
+  - action: action_leave_balance
+
+# ── Leave Request ────────────────────────────────────────────
+- rule: Leave Request
+  steps:
+  - intent: leave_request
+  - action: action_leave_request
+
+# ── Payroll ──────────────────────────────────────────────────
+- rule: Payroll
+  steps:
+  - intent: payroll
+  - action: action_payroll
+
+# ── Contract ─────────────────────────────────────────────────
+- rule: Contract
+  steps:
+  - intent: contract
+  - action: action_contract
+
+# ── Logistics ────────────────────────────────────────────────
+- rule: Logistics
+  steps:
+  - intent: logistics
+  - action: action_logistics
+
+# ── Assignment ───────────────────────────────────────────────
+- rule: Assignment
+  steps:
+  - intent: assignment
+  - action: action_assignment
+
+# ── Profile ──────────────────────────────────────────────────
+- rule: Profile
+  steps:
+  - intent: profile
+  - action: action_profile
+
+# ── Policy Question ──────────────────────────────────────────
+- rule: Policy Question
+  steps:
+  - intent: policy_question
+  - action: action_policy_question
+
+# ── Procedure ────────────────────────────────────────────────
+- rule: Procedure
+  steps:
+  - intent: procedure
+  - action: action_procedure
+
+# ── FAQ ──────────────────────────────────────────────────────
+- rule: FAQ
+  steps:
+  - intent: faq
+  - action: action_faq
+
+# ── Fallback ─────────────────────────────────────────────────
+- rule: Fallback
+  steps:
+  - intent: fallback
+  - action: utter_fallback

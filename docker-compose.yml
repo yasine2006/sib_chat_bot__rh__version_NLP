@@ -41,6 +41,9 @@ services:
       DB_PASSWORD:     sib_password
       JWT_SECRET:      sib_secret_change_in_production
       JWT_EXPIRE_HOURS: 8
+      RASA_URL:        http://rasa:5005
+      CHROMA_URL:      http://chroma:8000
+      GEMINI_KEY:      ${GEMINI_KEY:-}
     ports:
       - "8000:8000"
     volumes:
@@ -61,5 +64,58 @@ services:
     environment:
       REACT_APP_API_URL: http://localhost:8000
 
+  # ── Rasa Server ──────────────────────────────────────────────
+  rasa:
+    image: rasa/rasa:3.6.0-full
+    container_name: sib_rasa
+    restart: unless-stopped
+    ports:
+      - "5005:5005"
+    volumes:
+      - ./chatbot/rasa:/app
+    command: >
+      run --enable-api
+      --cors "*"
+      --debug
+      --port 5005
+    depends_on:
+      - rasa-actions
+
+  # ── Rasa Actions Server ──────────────────────────────────────
+  rasa-actions:
+    image: rasa/rasa-sdk:3.6.0
+    container_name: sib_rasa_actions
+    restart: unless-stopped
+    volumes:
+      - ./chatbot/rasa/actions:/app/actions
+    ports:
+      - "5055:5055"
+    command: start --actions actions
+
+  # ── Chroma (Vector DB) ───────────────────────────────────────
+  chroma:
+    image: chromadb/chroma:0.5.23
+    container_name: sib_chroma
+    restart: unless-stopped
+    ports:
+      - "8001:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    environment:
+      - ANONYMIZED_TELEMETRY=False
+
+  # ── Redis (Memory + Cache) ───────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: sib_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+
 volumes:
   pg_data:
+  chroma_data:
+  redis_data:

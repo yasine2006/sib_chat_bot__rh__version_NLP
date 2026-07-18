@@ -331,23 +331,27 @@ export default function App() {
     setMessages(prev => [...prev, { role:"user", text:q, id:Date.now() }]);
     setLoading(true);
     try {
-      const res = await fetch(`${API}/chat`, {
+      const res = await fetch(`${API}/chat/v2`, {
         method: "POST",
         headers: {
           "Content-Type":"application/json",
           "Authorization":`Bearer ${token}`,
         },
-        body: JSON.stringify({ question:q, lang, session_id:sessionId }),
+        body: JSON.stringify({ message:q }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail);
+      const intentMap = { leave_balance:"LEAVE", leave_request:"LEAVE", payroll:"SALARY",
+                          assignment:"ASSIGNMENT", contract:"CONTRACT", logistics:"LOGISTICS",
+                          profile:"PROFILE", greet:"GENERAL", small_talk:"GENERAL",
+                          policy_question:"GENERAL", procedure:"GENERAL", faq:"GENERAL" };
       setMessages(prev => [...prev, {
         role:       "bot",
         text:       data.text,
-        intent:     data.intent,
+        intent:     intentMap[data.intent] || "GENERAL",
         hrData:     data.hrData,
         confidence: data.confidence,
-        method:     data.method,
+        method:     data.source,
         id:         Date.now(),
       }]);
     } catch (e) {

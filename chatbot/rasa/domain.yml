@@ -1,0 +1,94 @@
+# ══════════════════════════════════════════════════════════════
+#  Rasa Domain — SIB Chatbot RH
+# ══════════════════════════════════════════════════════════════
+
+version: "3.1"
+
+# ── Intents ──────────────────────────────────────────────────
+intents:
+  - greet
+  - goodbye
+  - thanks
+  - help
+  - leave_balance
+  - leave_request
+  - payroll
+  - contract
+  - logistics
+  - assignment
+  - profile
+  - policy_question
+  - procedure
+  - faq
+  - small_talk
+  - fallback
+
+# ── Entities ─────────────────────────────────────────────────
+entities:
+  - date
+  - date_range
+  - leave_type
+  - department
+  - amount
+  - language
+
+# ── Slots ────────────────────────────────────────────────────
+slots:
+  employee_id:
+    type: text
+    mappings:
+      - type: custom
+  language:
+    type: text
+    initial_value: "fr"
+    mappings:
+      - type: custom
+  session_id:
+    type: text
+    mappings:
+      - type: custom
+
+# ── Responses ────────────────────────────────────────────────
+responses:
+  utter_greet:
+    - text: "Salam! Ana assistant RH dyal SIB. Chno bghiti t-s2el?"
+    - text: "Ahlan! Kifach n-t-t-3awnek?"
+    - text: "Bonjour! Je suis l'assistant RH de SIB. Comment puis-je vous aider?"
+
+  utter_goodbye:
+    - text: "Bslama! Bssa7a!"
+    - text: "Au revoir! Bonne journée."
+    - text: "وداعاً! بسلامة."
+
+  utter_thanks:
+    - text: "Afwan! ila 3andek chi su2al khra, goul lia."
+    - text: "De rien! N'hésitez pas à poser d'autres questions."
+
+  utter_help:
+    - text: "N-t-t-3awnek f: congés, salaire, contrat, affectation, logistique, profil."
+    - text: "Je peux vous aider avec: congés, salaire, contrat, affectation, logistique, profil."
+
+  utter_fallback:
+    - text: "Ma fhemtekch. Bghiti t-s2el 3la chno?"
+    - text: "Je n'ai pas compris. Que souhaitez-vous savoir?"
+
+# ── Actions ──────────────────────────────────────────────────
+actions:
+  - action_leave_balance
+  - action_leave_request
+  - action_payroll
+  - action_contract
+  - action_logistics
+  - action_assignment
+  - action_profile
+  - action_policy_question
+  - action_procedure
+  - action_faq
+
+# ── Forms ────────────────────────────────────────────────────
+forms: {}
+
+# ── Session Config ───────────────────────────────────────────
+session_config:
+  session_expiration_time: 60
+  carry_over_slots_to_new_session: true
