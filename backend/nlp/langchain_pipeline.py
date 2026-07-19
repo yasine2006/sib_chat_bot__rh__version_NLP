@@ -183,6 +183,57 @@ LOCAL_LC_FALLBACK = {
         "• 📋 Règlement intérieur\n\n"
         "Posez votre question!"
     ),
+    "greeting": (
+        "Labas alhamdulillah! 👋\n\n"
+        "Ana assistant RH dyal SIB.\n\n"
+        "N-t-t-3awnek f:\n"
+        "• 📅 Congés (solde, demande)\n"
+        "• 💰 Salaire\n"
+        "• 📄 Contrat\n"
+        "• 📍 Affectation\n"
+        "• 🚗 Véhicule\n"
+        "• 📋 Règlement intérieur\n\n"
+        "Posez votre question!"
+    ),
+    "profile": (
+        "Pour consulter votre profil, posez-moi une question sur votre profil "
+        "ou utilisez le bouton 👤 Profil ci-dessous.\n\n"
+        "Je peux aussi vous renseigner sur:\n"
+        "• 💰 Salaire\n"
+        "• 📅 Congés\n"
+        "• 📄 Contrat\n"
+        "• 📍 Affectation\n"
+        "• 🚗 Véhicule"
+    ),
+    "salary": (
+        "Pour connaître votre salaire, tapez:\n"
+        "**« Chhal salaire dyali »**\n\n"
+        "Je vérifierai dans la base de données et vous donnerai "
+        "vos informations salariales détaillées."
+    ),
+    "leave": (
+        "Pour vérifier votre solde congés, tapez:\n"
+        "• **« Chhal men congé 3ndi »**\n"
+        "• **« Solde congé »**\n\n"
+        "Pour faire une demande:\n"
+        "• **« Bghit nehder »**\n\n"
+        "Droit annuel: **30 jours** de congé payé."
+    ),
+    "contract": (
+        "Pour consulter votre contrat, tapez:\n"
+        "**« Contrat dyali »**\n\n"
+        "Je vous montrerai le type, la durée et le statut de votre contrat."
+    ),
+    "assignment": (
+        "Pour voir votre affectation, tapez:\n"
+        "**« Wach ana m3awed f chi blasa »**\n\n"
+        "Je vous montrerai le client, la ville et les dates de mission."
+    ),
+    "logistics": (
+        "Pour votre véhicule de service, tapez:\n"
+        "**« Wiri9a dyali »**\n\n"
+        "Je vérifierai la plaque, le permis et la visite technique."
+    ),
     "teletravail": (
         "**Politique Télétravail SIB**\n\n"
         "• Télétravail possible: **2 jours/semaine**\n"
@@ -224,11 +275,43 @@ LOCAL_LC_FALLBACK = {
 }
 
 LC_KEYWORDS = {
-    "teletravail": ["teletravail", "télétravail", "travail à domicile", "remote", "home"],
-    "retard": ["retard", "retards", "pointage", "horaires"],
-    "formation": ["formation", "training", "apprendre", "cours"],
-    "promotion": ["promotion", "avancement", "évolution"],
-    "employe_droits": ["droits", "droit", "employé", "rights"],
+    "teletravail": ["teletravail", "télétravail", "travail à domicile", "remote", "home", "men-dar", "men dar", "mel dar", "mel-dar"],
+    "retard": ["retard", "retards", "pointage", "horaires", "orari", "oraire"],
+    "formation": ["formation", "training", "apprendre", "cours", "cursus", "certification"],
+    "promotion": ["promotion", "avancement", "évolution", "takwin", "progression"],
+    "employe_droits": ["droits", "droit", "employé", "rights", "7ou9o9", "7uqo9", "7oqo9"],
+    "greeting": [
+        "labas", "ahlan", "ahleen", "ki dyer", "kidayr", "kif dayr", "kifach", "ca va",
+        "salut", "bonjour", "bonsoir", "salam", "3lik", "lahyatk", "barakallahoufik",
+        "kif 7alak", "kif 7alik", "wesh labas", "wach labas", "l7amdolillah",
+        "marhba", "marhaban", "ahlan wa sahlan",
+    ],
+    "profile": [
+        "chkon ana", "chmn project", "mon profil", "profil", "ma3loumati", "ma3loumat",
+        "info", "coordonnée", "moi", "ana", "wach 3ndi", "wach andi", "ession",
+        "mon poste", "departement", "département", "matricule", "email dyali",
+    ],
+    "salary": [
+        "salaire", "droit", "ddwer", "dwer", "kherouj", "khroj", "prime", "primes",
+        "montant", "paye", "paie", "virement", "39da", "a9da", "khedma",
+        "combien", "chhal", "kam", "sra", "flous", "flus",
+    ],
+    "leave": [
+        "congé", "conges", "congés", "vacances", "7etta", "7eta", "ijaza",
+        "a9al", "sala", "reste", "solde", "days",
+    ],
+    "contract": [
+        "contrat", "cdi", "cdd", "3a9d", "a9d", "moa9id", "date fin",
+        "date début", "durée", "statut",
+    ],
+    "assignment": [
+        "affectation", "affecté", "affecte", "poste", "lieu", "b3d",
+        "mission", "client", "ville",
+    ],
+    "logistics": [
+        "véhicule", "voiture", "wiri9a", "wari9a", "immatriculation",
+        "permis", "carburant", "visite", "sbi9", "tomobil",
+    ],
 }
 
 

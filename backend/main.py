@@ -972,6 +972,21 @@ async def chat_v2(body: ChatRequestV2, user=Depends(get_current_user), conn=Depe
         text = await call_gemini(body.message)
         source = "gemini"
 
+    # ── Route 3b: Fallback intent → try Gemini first, then cascade ──
+    elif intent == "nlu_fallback":
+        text = await call_gemini(body.message)
+        source = "gemini"
+        if not text:
+            rasa_chat = await call_rasa_chat(body.message, session_id)
+            text = rasa_chat[0].get("text", "") if rasa_chat else ""
+            source = "rasa-fallback"
+        if not text:
+            text = await langchain_chat(body.message, session_id)
+            source = "langchain"
+        if not text:
+            text = "Ma fhemtekch. Jarrab b-kelma o7ra."
+            source = "fallback-local"
+
     # ── Route 4: Fallback → LangChain (intelligent agent) ──────
     else:
         lc_response = await langchain_chat(body.message, session_id)
@@ -1053,6 +1068,19 @@ async def chat_v2_stream(body: ChatRequestV2, user=Depends(get_current_user),
     elif intent in GEMINI_INTENTS:
         text = await call_gemini(body.message)
         source = "gemini"
+    elif intent == "nlu_fallback":
+        text = await call_gemini(body.message)
+        source = "gemini"
+        if not text:
+            rasa_chat = await call_rasa_chat(body.message, session_id)
+            text = rasa_chat[0].get("text", "") if rasa_chat else ""
+            source = "rasa-fallback"
+        if not text:
+            text = await langchain_chat(body.message, session_id)
+            source = "langchain"
+        if not text:
+            text = "Ma fhemtekch. Jarrab b-kelma o7ra."
+            source = "fallback-local"
     else:
         lc_response = await langchain_chat(body.message, session_id)
         if lc_response:
